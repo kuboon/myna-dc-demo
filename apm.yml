@@ -1,6 +1,6 @@
-name: deno-remix-reference
+name: myna-dc-demo
 version: 1.0.0
-description: APM project for deno-remix-reference
+description: マイナンバーカード Digital Credentials API プローブ
 author: Ohkubo KOHEI
 dependencies:
   apm:
