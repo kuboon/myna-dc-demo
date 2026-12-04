@@ -1,107 +1,67 @@
 import { css, type Handle } from "@remix-run/component";
 
-import { routes } from "../routes.ts";
+import { Probe } from "../islands/probe.tsx";
 import { cardStyle } from "../theme.ts";
 
-export const title = "Remix3 on Deno Template";
+export const title = "マイナカード DC API プローブ";
 export const description =
-  "Remix v3 + Deno reference app with a DPoP session middleware. Served live on Deno Deploy and statically on GitHub Pages.";
+  "Digital Credentials API でスマホのマイナンバーカード（mdoc）に提示を求め、返ってきたデータをブラウザ内だけで復号・デコードして表示します。";
 
-/** The shell places the sign-in island, so every page boots the runtime. */
 export const hydrate = true;
 
 export default function Home(_handle: Handle) {
   return () => (
     <>
-      <h1>Remix3 on Deno Template</h1>
-      <p>Deno + Remix v3 (fetch-router) リファレンス実装。</p>
+      <h1 mix={titleStyle}>マイナカード DC API プローブ</h1>
       <p>
-        デモ:{" "}
-        <a href="https://kuboon.github.io/deno-remix-tmpl/">
-          GitHub Pages (静的版)
-        </a>
-        {" / "}
-        <a href="https://deno-remix-tmpl.kuboon.workers.dev/">
-          Cloudflare Workers (サーバー版)
-        </a>
+        <a href="https://developer.chrome.com/blog/digital-credentials-api-shipped">
+          Digital Credentials API
+        </a>{" "}
+        でスマホのマイナンバーカード（ISO mdoc, docType{" "}
+        <code>org.iso.23220.1.jp.mnc</code>
+        ）に提示を求め、返ってきた中身をこのブラウザの中だけで復号・デコードして表示します。
+        鍵はリクエストのたびにブラウザで作り、データはどこにも送りません。
       </p>
 
-      <section mix={cardStyle}>
-        <h2>構成</h2>
-        <ul mix={listStyle}>
+      <details mix={[cardStyle, notesStyle]}>
+        <summary>前提と限界</summary>
+        <ul>
           <li>
-            <code>packages/remix-dpop-session-middleware/</code>{" "}
-            — DPoP セッション middleware (Remix v3 fetch-router)
+            リクエストは<strong>署名なし</strong>です（
+            <code>openid4vp-v1-unsigned</code> / <code>org-iso-mdoc</code>
+            ）。Apple Wallet は Apple 発行の証明書で署名したリクエストを、Google
+            ウォレットも署名付きリクエストを前提にしているため、拒否される可能性が高いです。拒否されたらログにエラー名が出ます。
           </li>
           <li>
-            <code>packages/session-storage-kv/</code>{" "}
-            — Remix v3 SessionStorage を KvRepo で実装
+            日本独自 namespace <code>org.iso.23220.1.jp</code>{" "}
+            の要素名は、デジタル庁の非公開仕様（カード代替電磁的記録 Profile
+            仕様書）で決まっているため、候補は推測です。
           </li>
           <li>
-            <code>web/</code> — この Web アプリ。<code>client/</code>{" "}
-            がブラウザへ渡るもの全て、<code>server/</code> がルーターと API
-          </li>
-        </ul>
-      </section>
-
-      <section mix={cardStyle}>
-        <h2>デプロイ</h2>
-        <p>
-          同じ <code>web/server/router.tsx</code>{" "}
-          から静的サイトを作り、2 通りに配信します。
-        </p>
-        <ul mix={listStyle}>
-          <li>
-            <strong>Cloudflare Workers</strong>{" "}
-            — 静的ビルドを Workers の static assets として配信し、<code>
-              /api/*
-            </code>{" "}
-            だけを Worker (<code>web/server/worker.ts</code>) が答える。
+            発行者の署名と各要素のハッシュは検証しますが、J-LIS の IACA
+            ルートまでの証明書チェーンと、端末署名（deviceAuth）は検証しません。
           </li>
           <li>
-            <strong>GitHub Pages</strong>{" "}
-            — ビルドが同じルーターをクロールして 静的 HTML にする。<code>
-              /api/*
-            </code>{" "}
-            は静的化しない。
+            自分のカードで中身を確かめるためのものです。番号法上の本人確認には、認定を受けた確認用プログラムが必要です。
+          </li>
+          <li>
+            Android では Chrome、PC では Chrome から QR
+            コードでスマホにつなげます。iPhone は Safari（
+            <code>org-iso-mdoc</code> のみ）です。
           </li>
         </ul>
-      </section>
+      </details>
 
-      <section mix={cardStyle}>
-        <h2>API エンドポイント (Cloudflare Workers のみ)</h2>
-        <ul mix={listStyle}>
-          <li>
-            <code>GET {routes.api.protected.get.href()}</code>{" "}
-            — DPoP proof 必須。セッションデータを返す
-          </li>
-          <li>
-            <code>POST {routes.api.protected.post.href()}</code>{" "}
-            — DPoP proof 必須。リクエスト body をセッションにマージ
-          </li>
-          <li>
-            <code>POST {routes.api.notify.href()}</code>{" "}
-            — サーバー起点のプッシュ通知 (id.kbn.one 経由)
-          </li>
-          <li>
-            <code>GET {routes.api.turso.href()}</code> — Turso (libSQL) +{" "}
-            <code>@remix-run/data-table</code> のサンプル
-          </li>
-          <li>
-            <code>GET {routes.jwks.href()}</code> — RP の公開 JWKS
-          </li>
-        </ul>
-      </section>
-
-      <p>
-        <a href={routes.hydration.href()}>Hydration のサンプル →</a>{" "}
-        <a href={routes.my.href()}>マイページ →</a>
-      </p>
+      <Probe />
     </>
   );
 }
 
-const listStyle = css({
-  paddingLeft: "1.1rem",
-  "& li": { marginBlock: "0.4rem" },
+const titleStyle = css({ fontSize: "1.5rem", margin: "0 0 0.5rem" });
+
+const notesStyle = css({
+  marginBlock: "1rem",
+  fontSize: "0.9rem",
+  "& summary": { cursor: "pointer", fontWeight: 600 },
+  "& li": { marginBlock: "0.35rem" },
 });

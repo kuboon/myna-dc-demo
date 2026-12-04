@@ -11,22 +11,13 @@
  * `run()` also takes over same-origin navigation, which is what makes a plain `<a href>` on a
  * hydrated page a soft navigation. Two kinds of navigation are handed back to the browser first —
  * see `navigation-guard.ts`.
- *
- * It is also where the help button gets its behaviour, for the same reason: a page that loads a
- * runtime is exactly the set of pages where a button can do anything.
  */
 
 import { run } from "@remix-run/component";
 
 import { guardBrowserNavigations } from "./navigation-guard.ts";
-import { installHelper } from "./helper/install.ts";
 
 guardBrowserNavigations();
-
-// The help button the shell rendered, made to do something. It is here rather than in an island
-// because it is not one: the button is plain markup, and what it opens is a chunk that only a
-// click fetches. See `client/helper/install.ts`.
-installHelper();
 
 const app = run({
   loadModule: async (moduleUrl, exportName) => {
@@ -42,6 +33,3 @@ const app = run({
 });
 
 await app.ready();
-
-// The browser smoke test (`web/tests`) waits on this before it clicks anything.
-(globalThis as unknown as { __rmxReady?: boolean }).__rmxReady = true;
