@@ -33,7 +33,7 @@ export const bare = true;
  */
 export const viewport =
   "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, " +
-  "viewport-fit=cover";
+  "viewport-fit=cover, interactive-widget=resizes-content";
 
 export default function FullscreenPage(_handle: Handle) {
   return () => <FullscreenGame />;
